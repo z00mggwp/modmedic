@@ -71,7 +71,7 @@ final class Window extends JFrame {
 
     // ---- first page
 
-    private void start() {
+    void start() {
         Inventory slots = new Inventory(Collections.<Jar>emptyList(), 0);
         slots.setLayout(new GridBagLayout());
         JPanel box = column();
