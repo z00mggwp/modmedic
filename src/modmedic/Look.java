@@ -45,7 +45,7 @@ final class Look {
         box.setForeground(Window.INK);
         box.setBorder(BorderFactory.createLineBorder(Window.LIGHT));
         box.setAlignmentX(0);
-        if (box.getPreferredSize().height < 34) box.setPreferredSize(new Dimension(Math.max(118, box.getPreferredSize().width), 34));
+        if (box.getPreferredSize().height < 34) box.setPreferredSize(new Dimension(Math.max(132, box.getPreferredSize().width), 34));
         box.setMaximumSize(box.getPreferredSize());
         box.setRenderer(new DefaultListCellRenderer() {
             @Override public Component getListCellRendererComponent(JList<?> l, Object v, int i, boolean on, boolean focus) {

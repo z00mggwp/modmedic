@@ -402,7 +402,7 @@ final class Window extends JFrame {
             super(words);
             setFont(body(Font.BOLD, 14));
             setForeground(GOOD);
-            setBorder(new EmptyBorder(2, 0, 3, 0));
+            setBorder(new EmptyBorder(2, 0, 3, 4));
             setContentAreaFilled(false); setFocusPainted(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setAlignmentX(0);
@@ -421,6 +421,7 @@ final class Window extends JFrame {
         JLabel l = new JLabel(words) { @Override protected void paintComponent(Graphics g) { super.paintComponent(Look.smooth(g)); } };
         l.putClientProperty("html.disable", true); // names of mods are not markup
         l.setFont(font); l.setForeground(color); l.setAlignmentX(0);
+        l.setBorder(new EmptyBorder(0, 0, 0, 4)); // smooth letters are a little wider than measured
         return l;
     }
 
