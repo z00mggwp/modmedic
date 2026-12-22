@@ -25,6 +25,14 @@ final class Jar {
     final List<Jar> inside = new ArrayList<>();
     /** Why the file cannot be read, or null. */
     String broken;
+    /** The picture of the mod, or null. */
+    byte[] icon;
+    private String iconPath;
+
+    /** The name for people. */
+    String name() {
+        return mods.isEmpty() ? file : mods.get(0).name;
+    }
 
     private Jar(String file) {
         this.file = file;
@@ -42,6 +50,7 @@ final class Jar {
         }
         try (ZipFile zip = new ZipFile(file)) {
             jar.metadata(zip);
+            if (depth == 0 && jar.iconPath != null) jar.icon = picture(zip, jar.iconPath);
             if (depth < 4) jar.packed(zip, depth);
         } catch (IOException | IllegalArgumentException e) {
             jar.broken = "it is not a complete jar file (" + e.getMessage() + ")";
@@ -82,7 +91,25 @@ final class Jar {
         }
     }
 
+    private static byte[] picture(ZipFile zip, String path) {
+        try {
+            return bytes(zip, path);
+        } catch (IOException | IllegalArgumentException e) {
+            return null; // letters do as well
+        }
+    }
+
+    private void icon(Object path) {
+        Object one = map(path).isEmpty() ? path : map(path).values().iterator().next();
+        if (iconPath == null && !string(one).isEmpty()) iconPath = string(one).replaceFirst("^(\\./|/)", "");
+    }
+
     private static String text(ZipFile zip, String name) throws IOException {
+        byte[] bytes = bytes(zip, name);
+        return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    private static byte[] bytes(ZipFile zip, String name) throws IOException {
         ZipEntry entry = zip.getEntry(name);
         if (entry == null) return null;
         try (InputStream in = zip.getInputStream(entry)) {
@@ -92,7 +119,7 @@ final class Jar {
                 out.write(buffer, 0, n);
                 if (out.size() > LIMIT) throw new IOException(name + " is too large");
             }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            return out.toByteArray();
         }
     }
 
@@ -143,6 +170,7 @@ final class Jar {
             mod.id = string(json.get("id"));
             mod.version = string(json.get("version"));
             mod.name = string(json.get("name"));
+            icon(json.get("icon"));
             String side = string(json.get("environment"));
             mod.side = side.equals("client") || side.equals("server") ? side : "";
             mod.provides.addAll(strings(json.get("provides")));
@@ -163,6 +191,7 @@ final class Jar {
         mod.id = string(json.get("id"));
         mod.version = string(json.get("version"));
         mod.name = string(map(json.get("metadata")).get("name"));
+        icon(map(json.get("metadata")).get("icon"));
         for (Object one : list(json.get("provides"))) mod.provides.add(one instanceof String ? (String) one : string(map(one).get("id")));
         quiltRelations(mod, Mod.Kind.NEEDS, json.get("depends"));
         quiltRelations(mod, Mod.Kind.BREAKS, json.get("breaks"));
@@ -197,6 +226,7 @@ final class Jar {
             mod.id = string(json.get("modId"));
             mod.name = string(json.get("displayName"));
             mod.version = string(json.get("version"));
+            icon(json.get("logoFile") == null ? toml.get("logoFile") : json.get("logoFile"));
             if (mod.version.equals("${file.jarVersion}")) mod.version = jarVersion == null ? "" : jarVersion;
             if (Boolean.TRUE.equals(toml.get("clientSideOnly"))) mod.side = "client";
             for (Object relation : list(dependencies.get(mod.id))) {

@@ -48,17 +48,50 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {name: jar}
       - run: sh test/real-mods.sh modmedic.jar mods
-      - name: Picture for the README
+      - name: Draw them, with their own pictures
         run: |
           mkdir -p build/test && javac -cp modmedic.jar -d build/test test/modmedic/Picture.java
-          mkdir -p .minecraft && mv mods/fabric .minecraft/mods
-          xvfb-run -a java -cp modmedic.jar:build/test modmedic.Picture .minecraft window.png
+          xvfb-run -a java -cp modmedic.jar:build/test modmedic.Picture real.png mods/fabric
       - uses: actions/upload-artifact@v4
-        with: {name: window, path: window.png}
+        with: {name: real, path: real.png}
+
+  windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21}
+      - uses: actions/download-artifact@v4
+        with: {name: jar, path: in}
+      - name: Pictures
+        run: |
+          mkdir -p build/test pictures && javac -cp in/modmedic.jar -d build/test test/modmedic/Picture.java
+          draw() { java -cp "in/modmedic.jar;build/test" modmedic.Picture "$@"; }
+          draw --example mods
+          draw pictures/start.png
+          draw pictures/window.png mods
+          rm mods/copper* mods/zinc* mods/night-owl* mods/honey-farm-1.6* mods/{amber-lamps,glass-doors,moss-walls,snow-boots}*
+          draw pictures/good.png mods
+      - name: A program that brings its own Java
+        run: |
+          jpackage --type app-image --name modmedic --input in --main-jar modmedic.jar --add-modules java.desktop --dest app
+          app/modmedic/modmedic.exe &
+          sleep 6
+          tasklist | grep -i modmedic.exe
+          taskkill //F //IM modmedic.exe
+          cd app && 7z a ../modmedic-windows.zip modmedic > /dev/null
+      - uses: actions/upload-artifact@v4
+        with: {name: pictures, path: pictures}
+      - uses: actions/upload-artifact@v4
+        with: {name: windows, path: modmedic-windows.zip}
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, use]
+    needs: [build, use, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -66,7 +99,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {name: jar, path: dist}
-      - run: cd dist && sha256sum modmedic.jar > modmedic.jar.sha256 && gh release create "$GITHUB_REF_NAME" ./* --title "$GITHUB_REF_NAME" --notes "Download modmedic.jar and double-click it. See the README."
+      - uses: actions/download-artifact@v4
+        with: {name: windows, path: dist}
+      - run: cd dist && sha256sum -- * > SHA256SUMS && gh release create "$GITHUB_REF_NAME" ./* --title "$GITHUB_REF_NAME" --notes "Windows - unpack modmedic-windows.zip and start modmedic.exe. Elsewhere - modmedic.jar, with Java 8 or newer. See the README."
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -127,6 +127,12 @@ public final class Tests {
             same("[]", check.problems.stream().map(p -> p.title).collect(Collectors.toList()).toString(), "a good folder");
             same("4 files, Fabric, Minecraft 1.21 (worked out from the mods)", check.summary(), "summary");
 
+            jar(good.resolve("lamp.jar"), "fabric.mod.json", fabric("lamp", "1.0", ",\"icon\":{\"16\":\"./a.png\"}"), "a.png", "PNG");
+            check = new Check(good.toFile(), null, null, false);
+            same("PNG", new String(check.jars.stream().filter(j -> j.file.equals("lamp.jar")).findFirst().get().icon, StandardCharsets.UTF_8), "the picture of a mod");
+            same("Lamp SM SM Ly []", check.jars.stream().filter(j -> j.file.equals("lamp.jar")).findFirst().get().name() + " " + Window.initials("Some Mod") + " " + Window.initials("SomeMod.jar") + " "
+                    + Window.initials("Lynx") + " [" + Window.initials("--") + "]", "names for the window");
+
             Path bad = Files.createDirectory(root.resolve("bad"));
             jar(bad.resolve("a-lamp-1.0.jar"), "fabric.mod.json", fabric("lamp", "1.0", ",\"depends\":{\"minecraft\":\"1.21.1\",\"fabric-api\":\">=0.100\",\"lib\":\">=3.0\"}"));
             jar(bad.resolve("b-lamp-1.1.jar"), "fabric.mod.json", fabric("lamp", "1.1", ",\"depends\":{\"minecraft\":\"1.21.1\",\"fabric-rendering-fluids-v1\":\"*\",\"fabric-api-base\":\"*\"}"));

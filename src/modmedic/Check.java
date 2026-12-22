@@ -21,11 +21,17 @@ final class Check {
         final String title;
         final String why;
         final String fix;
+        /** Name of a mod to look for in the internet, or null. */
+        final String search;
+        /** The files of the folder it is about. */
+        final Set<String> files;
 
-        Problem(String title, String why, String fix) {
+        Problem(String title, String why, String fix, String search, String... files) {
             this.title = title;
             this.why = why;
             this.fix = fix;
+            this.search = search;
+            this.files = new HashSet<>(Arrays.asList(files));
         }
     }
 
@@ -53,7 +59,7 @@ final class Check {
     boolean guessed;
 
     private final boolean server;
-    private final List<Jar> jars;
+    final List<Jar> jars;
     private final Map<String, List<Found>> byId = new TreeMap<>();
     private final List<Found> found = new ArrayList<>();
 
@@ -155,7 +161,7 @@ final class Check {
 
     private void broken() {
         for (Jar jar : jars) {
-            if (jar.broken != null) problems.add(new Problem(jar.file + " is damaged", "Reason: " + jar.broken + ".", "Delete it and download it again."));
+            if (jar.broken != null) problems.add(new Problem(jar.file + " is damaged", "Reason: " + jar.broken + ".", "Delete it and download it again.", null, jar.file));
         }
     }
 
@@ -167,7 +173,7 @@ final class Check {
             Mod.Loader own = jar.mods.get(0).loader;
             if (connector && own == Mod.Loader.FABRIC) continue;
             problems.add(new Problem(jar.file + " is for " + own.title, "The other mods are for " + loader.title + ". " + jar.mods.get(0).name + " will not load with them.",
-                    "Download the " + loader.title + " file of this mod, or remove it."));
+                    "Download the " + loader.title + " file of this mod, or remove it.", jar.mods.get(0).name, jar.file));
         }
     }
 
@@ -181,7 +187,7 @@ final class Check {
                 name = one.mod.name;
             }
             if (names.size() > 1) problems.add(new Problem(name + " is there " + (names.size() == 2 ? "twice" : names.size() + " times"),
-                    "Files: " + String.join(", ", names) + ".", "Keep only the newest one that suits your Minecraft."));
+                    "Files: " + String.join(", ", names) + ".", "Keep only the newest one that suits your Minecraft.", null, names.toArray(new String[0])));
         }
     }
 
@@ -199,7 +205,7 @@ final class Check {
                     // the outer file already says it for everything inside
                     if (one.top && minecraft != null && suits(relation, minecraft) == Boolean.FALSE) {
                         problems.add(new Problem(one.jar.file + " is for another Minecraft", one.mod.name + " wants Minecraft " + relation.range + ", "
-                                + (guessed ? "most of the other mods suit " : "you have ") + minecraft + ".", "Download the file of this mod for " + minecraft + "."));
+                                + (guessed ? "most of the other mods suit " : "you have ") + minecraft + ".", "Download the file of this mod for " + minecraft + ".", one.mod.name, one.jar.file));
                     }
                 } else if (!BUILT_IN.contains(relation.id)) {
                     needs(one, relation, missing);
@@ -208,7 +214,7 @@ final class Check {
         }
         for (Map.Entry<String, Set<String>> entry : missing.entrySet()) {
             problems.add(new Problem(entry.getKey() + " is missing", "Needed by " + String.join(", ", entry.getValue()) + ".",
-                    "Download it for " + loader.title + (minecraft == null ? "" : " and Minecraft " + minecraft) + "."));
+                    "Download it for " + loader.title + (minecraft == null ? "" : " and Minecraft " + minecraft) + ".", entry.getKey()));
         }
     }
 
@@ -225,7 +231,7 @@ final class Check {
         }
         Found other = there.get(0);
         problems.add(new Problem(one.mod.name + " wants another version of " + other.mod.name, "It needs " + relation.range + ", there is " + other.mod.version + " in " + other.jar.file + ".",
-                "Update " + other.mod.name + ", or take a file of " + one.mod.name + " that suits it."));
+                "Update " + other.mod.name + ", or take a file of " + one.mod.name + " that suits it.", other.mod.name, one.jar.file, other.jar.file));
     }
 
     /** Players download "Fabric API", they never see the names of its parts. */
@@ -238,7 +244,7 @@ final class Check {
             if (!other.mod.id.equals(relation.id) || relation.accepts(other.mod.version) != Boolean.TRUE) continue;
             boolean any = relation.range.isEmpty() || relation.range.equals("*");
             problems.add(new Problem(one.mod.name + " does not work with " + other.mod.name, one.jar.file + " refuses to run together with " + other.jar.file
-                    + (any ? "" : " (versions " + relation.range + ")") + ".", any ? "Remove one of the two." : "Update both. If that does not help, remove one of them."));
+                    + (any ? "" : " (versions " + relation.range + ")") + ".", any ? "Remove one of the two." : "Update both. If that does not help, remove one of them.", null, one.jar.file, other.jar.file));
             return;
         }
     }
@@ -246,7 +252,7 @@ final class Check {
     private void clientOnly() {
         for (Found one : found) {
             if (one.top && one.mod.side.equals("client")) {
-                problems.add(new Problem(one.jar.file + " is only for players", one.mod.name + " does nothing on a server, and some mods of this kind stop it.", "Remove it from the server."));
+                problems.add(new Problem(one.jar.file + " is only for players", one.mod.name + " does nothing on a server, and some mods of this kind stop it.", "Remove it from the server.", null, one.jar.file));
             }
         }
     }

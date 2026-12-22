@@ -2,7 +2,9 @@
 
 Minecraft with mods does not start? `modmedic` looks into the mods folder and tells you which file is the reason, and what to do. You do not have to start the game or read a crash report.
 
-![The window of modmedic](docs/window.png)
+![The mods folder as an inventory. Mods that make trouble are marked red, the reasons are next to it.](docs/window.png)
+
+(The mods in the picture are made up.)
 
 It finds
 
@@ -19,11 +21,12 @@ for **Fabric, Quilt, Forge and NeoForge**. Mods that are packed inside other mod
 
 ## Use
 
-1. Download `modmedic.jar` from [Releases](https://github.com/z00mggwp/modmedic/releases).
-2. Double-click it. If nothing happens, install [Java](https://adoptium.net) 8 or newer.
-3. Choose your mods folder, or drop it on the window.
+1. On Windows, download `modmedic-windows.zip` from [Releases](https://github.com/z00mggwp/modmedic/releases), unpack it and start `modmedic.exe`. It brings its own Java. Elsewhere, download `modmedic.jar` and double-click it. That needs [Java](https://adoptium.net) 8 or newer.
+2. Drop your mods folder on the window.
 
-It works out the loader and the version of Minecraft from your mods. If you know the version, type it in.
+Every mod is a slot with its own picture. Hold the mouse over a problem to see which ones it is about.
+
+It works out the loader and the version of Minecraft from your mods. If that is wrong, change it at the top right.
 
 In a terminal, for example on a server:
 

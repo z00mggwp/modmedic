@@ -6,7 +6,7 @@ import java.io.PrintStream;
 import java.util.Locale;
 
 public final class Main {
-    static final String VERSION = "0.1.0";
+    static final String VERSION = "0.2.0";
 
     private static final String HELP = "modmedic: tells why Minecraft does not start with your mods\n\n"
             + "  java -jar modmedic.jar                 opens a window\n"
