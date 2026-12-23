@@ -1,3 +1,5 @@
+> **Note:** This project is no longer actively developed. The code and releases stay available.
+
 # modmedic
 
 Minecraft with mods does not start? `modmedic` looks into the mods folder and tells you which file is the reason, and what to do. You do not have to start the game or read a crash report.
